@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>验证码演示 · 难度可调</title>
+<style>
+  :root{
+    --bg:#0b0f17;
+    --card:rgba(255,255,255,.045);
+    --line:rgba(255,255,255,.09);
+    --text:#e8ecf4;
+    --muted:#8b95a9;
+    --accent:#6ee7b7;
+    --danger:#fb7185;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    min-height:100vh;
+    background:
+      radial-gradient(900px 500px at 12% -10%, rgba(124,156,255,.16), transparent 60%),
+      radial-gradient(700px 400px at 90% 0%, rgba(110,231,183,.12), transparent 60%),
+      var(--bg);
+    color:var(--text);
+    font:14px/1.6 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+    padding:48px 24px 80px;
+    -webkit-font-smoothing:antialiased;
+  }
+  header{max-width:1120px;margin:0 auto 24px}
+  header h1{font-size:24px;margin:0 0 6px;letter-spacing:.5px}
+  header p{margin:0 0 18px;color:var(--muted);font-size:13px}
+  .levelbar{
+    display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;
+    padding:6px;border:1px solid var(--line);border-radius:12px;
+    background:rgba(255,255,255,.04);
+  }
+  .lb-title{font-size:12px;color:var(--muted);padding:0 6px 0 8px;letter-spacing:1px}
+  .chip{
+    border:1px solid transparent;background:transparent;color:var(--muted);
+    padding:6px 14px;border-radius:8px;font-size:13px;cursor:pointer;
+    font-family:inherit;transition:.18s;
+  }
+  .chip:hover{color:var(--text);background:rgba(255,255,255,.06)}
+  .chip.active{
+    background:linear-gradient(135deg,#6ee7b7,#4cc9a0);
+    color:#06231a;font-weight:600;
+  }
+  .chip.active[data-level="hell"]{background:linear-gradient(135deg,#fb7185,#e0475f);color:#2a0710}
+  .chip.active[data-level="hard"]{background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#2a1a00}
+  .lb-tip{font-size:12px;color:var(--muted);padding:0 10px 0 6px}
+
+  .grid{
+    max-width:1120px;margin:0 auto;
+    display:grid;gap:18px;
+    grid-template-columns:repeat(auto-fit,minmax(360px,1fr));
+    align-items:start;
+  }
+  .card{
+    background:var(--card);border:1px solid var(--line);
+    border-radius:16px;padding:20px;backdrop-filter:blur(8px);
+  }
+  .card h2{font-size:15px;margin:0 0 4px;font-weight:600}
+  .card .hint{color:var(--muted);font-size:12px;margin:0 0 16px;min-height:18px}
+  canvas{border-radius:10px;display:block}
+  .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px}
+  .status{font-size:12.5px;color:var(--muted)}
+  .status.ok{color:var(--accent)}
+  .status.err{color:var(--danger)}
+  .btn{
+    border:1px solid var(--line);background:rgba(255,255,255,.06);
+    color:var(--text);padding:8px 14px;border-radius:9px;
+    font-size:13px;cursor:pointer;transition:.18s;font-family:inherit;
+  }
+  .btn:hover{background:rgba(255,255,255,.11)}
+  .btn.primary{
+    background:linear-gradient(135deg,#6ee7b7,#4cc9a0);
+    border-color:transparent;color:#06231a;font-weight:600;
+  }
+  .btn.primary:hover{filter:brightness(1.07)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+
+  /* 安全策略：限时 / 锁定 */
+  .secstat{
+    font-size:12px;color:var(--muted);padding:0 10px;
+    border-left:1px solid var(--line);margin-left:2px;
+  }
+  .clock{
+    font-size:12px;color:var(--muted);
+    font-variant-numeric:tabular-nums;min-width:52px;
+    transition:color .2s;
+  }
+  .clock.warn{color:#fbbf24}
+  .clock.danger{color:var(--danger);font-weight:600}
+  .lockbar{
+    display:none;max-width:1120px;margin:14px auto 0;padding:11px 16px;
+    border:1px solid rgba(251,113,133,.4);background:rgba(251,113,133,.1);
+    border-radius:12px;color:#fecdd3;font-size:13px;align-items:center;gap:10px;
+  }
+  .lockbar.show{display:flex}
+  .lockbar .dot{
+    width:7px;height:7px;border-radius:50%;background:var(--danger);
+    box-shadow:0 0 10px var(--danger);flex:none;
+  }
+  .grid.locked{pointer-events:none;opacity:.4;filter:grayscale(.5)}
+
+  /* 字符验证码 */
+  #charCanvas{cursor:pointer;border:1px solid var(--line)}
+  .cap-input{
+    width:132px;padding:10px 12px;border-radius:10px;
+    border:1px solid var(--line);background:rgba(0,0,0,.3);
+    color:var(--text);font-size:15px;letter-spacing:3px;outline:none;font-family:inherit;
+  }
+  .cap-input:focus{border-color:rgba(110,231,183,.6)}
+
+  /* 滑块验证码 */
+  #slideCanvas{border:1px solid var(--line);margin-bottom:12px}
+  .track{
+    position:relative;height:44px;border-radius:10px;
+    background:rgba(255,255,255,.06);border:1px solid var(--line);
+    display:flex;align-items:center;overflow:hidden;
+    touch-action:none;user-select:none;
+  }
+  .track .fill{
+    position:absolute;left:0;top:0;height:100%;width:44px;
+    background:linear-gradient(90deg,rgba(110,231,183,.35),rgba(110,231,183,.12));
+    pointer-events:none;transition:background .2s;
+  }
+  .track .label{
+    position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    color:var(--muted);font-size:12.5px;letter-spacing:1px;pointer-events:none;
+  }
+  .track .thumb{
+    position:absolute;left:0;top:0;width:44px;height:44px;border-radius:10px;
+    background:linear-gradient(135deg,#6ee7b7,#45b98f);
+    color:#06231a;display:flex;align-items:center;justify-content:center;
+    font-size:16px;font-weight:700;cursor:grab;
+    box-shadow:0 2px 12px rgba(110,231,183,.35);z-index:2;
+  }
+  .track .thumb:active{cursor:grabbing}
+  .track.done .thumb{background:linear-gradient(135deg,#4ade80,#22c55e)}
+  .track.done .fill{background:rgba(74,222,128,.25)}
+  .track.shake{animation:shake .32s ease}
+  @keyframes shake{
+    0%,100%{transform:translateX(0)}
+    25%{transform:translateX(-5px)}
+    75%{transform:translateX(5px)}
+  }
+
+  /* 点选文字 */
+  #clickCanvas{cursor:crosshair;border:1px solid var(--line)}
+  .prompt b{color:var(--accent);font-weight:600;padding:0 2px}
+  .prompt em{color:#fbbf24;font-style:normal;font-weight:600}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>验证码组件演示</h1>
+  <p>三种形态 + 三档难度：字符扭曲 / 拼图容差 / 语义干扰逐档加码。全部本地 Canvas 生成，可直接打开预览。</p>
+  <p style="margin:-6px 0 16px;font-size:13px"><a href="/docs.html" style="color:#6ee7b7;text-decoration:none">API 接入文档与在线调试 →</a><span style="color:#8b95a9">（真实后端接口：服务端出题判题 + 签发访问令牌）</span></p>
+  <div class="levelbar" id="levelBar">
+    <span class="lb-title">难度</span>
+    <button class="chip" data-level="easy">简单</button>
+    <button class="chip" data-level="hard">困难</button>
+    <button class="chip" data-level="hell">地狱</button>
+    <span class="lb-tip" id="lbTip"></span>
+    <span class="secstat" id="secStat">失败 0/3</span>
+  </div>
+</header>
+
+<div class="lockbar" id="lockBar">
+  <span class="dot"></span>
+  <span id="lockText">失败次数过多，已暂时锁定</span>
+</div>
+
+<main class="grid">
+
+  <!-- 1. 图形字符 -->
+  <section class="card">
+    <h2>图形字符验证码</h2>
+    <p class="hint" id="charHint">点击图片可刷新，输入不区分大小写</p>
+    <div class="row" style="margin-top:0">
+      <canvas id="charCanvas"></canvas>
+      <input id="charInput" class="cap-input" placeholder="输入验证码" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="row">
+      <button class="btn primary" id="charCheck">验证</button>
+      <button class="btn" id="charRefresh">换一张</button>
+      <span class="clock" id="charClock"></span>
+      <span class="status" id="charStatus">请输入图中字符</span>
+    </div>
+  </section>
+
+  <!-- 2. 滑块拼图 -->
+  <section class="card">
+    <h2>滑块拼图验证</h2>
+    <p class="hint" id="slideHint">拖动下方滑块，把拼图移到缺口位置</p>
+    <canvas id="slideCanvas"></canvas>
+    <div class="track" id="track">
+      <div class="fill" id="trackFill"></div>
+      <span class="label" id="trackLabel">向右拖动滑块</span>
+      <div class="thumb" id="thumb">→</div>
+    </div>
+    <div class="row">
+      <span class="clock" id="slideClock"></span>
+      <span class="status" id="slideStatus">尚未验证</span>
+      <button class="btn" id="slideRefresh">换一张</button>
+    </div>
+  </section>
+
+  <!-- 3. 点选文字 -->
+  <section class="card">
+    <h2>点选文字验证</h2>
+    <p class="hint prompt" id="clickPrompt">请点击—</p>
+    <canvas id="clickCanvas"></canvas>
+    <div class="row">
+      <span class="clock" id="clickClock"></span>
+      <span class="status" id="clickStatus">按提示点击图中文字</span>
+      <button class="btn" id="clickRefresh">换一张</button>
+    </div>
+  </section>
+
+</main>
+
+<script src="./captcha-demo.js"></script>
+</body>
+</html>

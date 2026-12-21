@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>验证码 API 接入文档</title>
+<style>
+  :root{
+    --bg:#0b0f17;--card:rgba(255,255,255,.045);--line:rgba(255,255,255,.09);
+    --text:#e8ecf4;--muted:#8b95a9;--accent:#6ee7b7;--accent2:#7c9cff;--danger:#fb7185;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;min-height:100vh;
+    background:
+      radial-gradient(900px 500px at 12% -10%, rgba(124,156,255,.16), transparent 60%),
+      radial-gradient(700px 400px at 90% 0%, rgba(110,231,183,.12), transparent 60%),
+      var(--bg);
+    color:var(--text);
+    font:14px/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Helvetica Neue",Arial,sans-serif;
+    padding:32px 24px 100px;-webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:980px;margin:0 auto}
+  nav{display:flex;gap:18px;align-items:center;margin-bottom:26px;font-size:13px}
+  nav a{color:var(--muted);text-decoration:none;padding:6px 2px;border-bottom:2px solid transparent}
+  nav a:hover{color:var(--text)}
+  nav a.on{color:var(--accent);border-bottom-color:var(--accent)}
+  h1{font-size:25px;margin:0 0 6px;letter-spacing:.3px}
+  h2{font-size:18px;margin:38px 0 12px;padding-top:6px}
+  h3{font-size:14.5px;margin:24px 0 8px}
+  h4{font-size:13px;margin:16px 0 6px;color:var(--accent2);font-weight:600}
+  p{margin:0 0 12px}
+  ul,ol{margin:0 0 12px;padding-left:22px}
+  li{margin:3px 0}
+  .muted{color:var(--muted);font-size:13px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:16px}
+  .toc{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px}
+  .toc a{color:var(--muted);text-decoration:none}
+  .toc a:hover{color:var(--accent)}
+  code,kbd{
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    background:rgba(124,156,255,.12);color:#c3d2ff;padding:1px 6px;border-radius:5px;font-size:12.5px;
+  }
+  pre{
+    position:relative;background:rgba(0,0,0,.45);border:1px solid var(--line);border-radius:12px;
+    padding:14px 16px;overflow:auto;font-size:12.5px;line-height:1.68;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#cfe3d8;
+  }
+  pre .c{color:#6b7790}
+  pre .k{color:#7c9cff}
+  pre .s{color:#8ff0c8}
+  .copy{
+    position:absolute;top:8px;right:8px;font-size:11px;padding:3px 9px;border-radius:6px;
+    border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--muted);cursor:pointer;font-family:inherit;
+  }
+  .copy:hover{color:var(--text);background:rgba(255,255,255,.12)}
+  table{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0 14px}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-weight:500;font-size:12px;white-space:nowrap}
+  td code{font-size:12px}
+  .btn{
+    border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--text);
+    padding:8px 14px;border-radius:9px;font-size:13px;cursor:pointer;font-family:inherit;transition:.18s;
+  }
+  .btn:hover{background:rgba(255,255,255,.11)}
+  .btn.primary{background:linear-gradient(135deg,#6ee7b7,#4cc9a0);border-color:transparent;color:#06231a;font-weight:600}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0}
+  select,input[type=text]{
+    background:rgba(0,0,0,.3);border:1px solid var(--line);color:var(--text);
+    padding:8px 10px;border-radius:9px;font-size:13px;font-family:inherit;outline:none;
+  }
+  .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+  .step{border:1px solid var(--line);border-radius:12px;padding:14px;background:rgba(255,255,255,.03)}
+  .step b{display:block;color:var(--accent);font-size:12px;margin-bottom:6px;letter-spacing:1px}
+  .stage{
+    position:relative;background:#101724;border:1px solid var(--line);border-radius:10px;
+    overflow:hidden;margin:12px 0;user-select:none;
+  }
+  .stage img.bg{display:block;width:100%;height:100%}
+  .stage img.piece{position:absolute;pointer-events:none}
+  .stage .ch{
+    position:absolute;transform:translate(-50%,-50%);cursor:pointer;
+    font-family:"Songti SC","PingFang SC",serif;font-weight:700;color:#e8ecf4;
+    text-shadow:0 2px 6px rgba(0,0,0,.6);transition:color .15s;
+  }
+  .stage .ch.sel{color:var(--accent);text-shadow:0 0 14px rgba(110,231,183,.8)}
+  .token{
+    word-break:break-all;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;
+    background:rgba(110,231,183,.08);border:1px solid rgba(110,231,183,.3);
+    border-radius:10px;padding:10px 12px;color:var(--accent);
+  }
+  .status{font-size:12.5px;color:var(--muted)}
+  .status.ok{color:var(--accent)}
+  .status.err{color:var(--danger)}
+  input[type=range]{width:100%}
+  .badge{font-size:11px;color:var(--accent2);border:1px solid rgba(124,156,255,.35);border-radius:20px;padding:2px 10px}
+  .tag{display:inline-block;font-size:11px;padding:1px 8px;border-radius:6px;margin-right:6px;font-weight:600;letter-spacing:.5px}
+  .tag.post{background:rgba(110,231,183,.16);color:var(--accent)}
+  .tag.get{background:rgba(124,156,255,.16);color:var(--accent2)}
+  .note{border-left:3px solid var(--accent2);padding:2px 0 2px 14px;color:var(--muted);font-size:13px;margin:12px 0}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:-1px}
+  .tab{
+    padding:7px 14px;font-size:12.5px;border:1px solid var(--line);border-bottom:none;
+    border-radius:9px 9px 0 0;background:rgba(255,255,255,.02);color:var(--muted);cursor:pointer;font-family:inherit;
+  }
+  .tab.on{background:rgba(0,0,0,.45);color:var(--accent);border-color:var(--line)}
+  .pane{display:none}
+  .pane.on{display:block}
+  .demo{border:1px dashed var(--line);border-radius:12px;padding:16px 18px;background:rgba(0,0,0,.2);width:fit-content;max-width:100%}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <nav>
+    <a href="/">验证码演示</a>
+    <a href="/docs.html" class="on">API 接入</a>
+    <span class="badge">真实后端接口</span>
+  </nav>
+
+  <h1>验证码 API 参考手册</h1>
+  <p class="muted">服务端出题、服务端判题，答案永不下发。前端只负责渲染题目和收集答案；校验通过后签发一个短期令牌，用来换取你自己的会话或放行敏感操作。</p>
+
+  <div class="card">
+    <div class="row" style="margin:0">
+      <span class="muted">Base URL</span><code id="baseUrl">…</code>
+      <span class="muted">鉴权</span><code>Authorization: Bearer &lt;token&gt;</code>
+      <span class="muted">CORS</span><code>已开放</code>
+    </div>
+  </div>
+
+  <div class="card toc">
+    <a href="#quick">快速开始</a>
+    <a href="#widget">一行引入（推荐）</a>
+    <a href="#manual">手写 JS 接入</a>
+    <a href="#types">三种题型</a>
+    <a href="#api">接口参考</a>
+    <a href="#errors">错误码</a>
+    <a href="#policy">时限与限流</a>
+    <a href="#playground">在线调试</a>
+    <a href="#limits">边界与限制</a>
+  </div>
+
+  <h2 id="quick">快速开始</h2>
+  <div class="steps">
+    <div class="step"><b>STEP 1</b>引入 <code>captcha-widget.js</code>，在页面放一个空 <code>div</code>。组件自动出题、渲染、采集答案。</div>
+    <div class="step"><b>STEP 2</b>用户完成后回调拿到 <code>token</code>（默认 10 分钟有效）。</div>
+    <div class="step"><b>STEP 3</b>把你的业务请求带上 <code>Authorization: Bearer &lt;token&gt;</code>。</div>
+    <div class="step"><b>STEP 4</b>服务端校验令牌（或直接调 <code>/api/token/introspect</code>），决定放行或拒绝。</div>
+  </div>
+  <div class="note">挑战 2 分钟有效、一次性、单题最多错 3 次；单 IP 每分钟最多 60 次 API 请求。任何一步失败都应重新获取挑战，不要复用旧 <code>challengeId</code>。</div>
+
+  <h2 id="widget">方式一：一行引入（推荐）</h2>
+  <p>组件是零依赖的原生 JS，约 10KB，不引任何框架。它自己完成「取题 → 渲染 → 采集轨迹 → 提交 → 回调 token」的全流程。</p>
+
+  <h4>最简写法</h4>
+  <pre><span class="c">&lt;!-- 1. 放一个挂载点，data-* 决定题型和难度 --&gt;</span>
+&lt;div data-captcha data-type="slider" data-level="hard"&gt;&lt;/div&gt;
+
+<span class="c">&lt;!-- 2. 引入脚本（放在 body 末尾或 head 里都行） --&gt;</span>
+&lt;script src="<span id="wSrc">…</span>/captcha-widget.js"&gt;&lt;/script&gt;
+
+<span class="c">&lt;!-- 3. 拿 token --&gt;</span>
+&lt;script&gt;
+  window.addEventListener('load', function () {
+    <span class="c">// 挂载完成后可通过 DOM 节点访问实例</span>
+    document.querySelector('[data-captcha]').__captcha
+      .onSuccess = function (token) {
+        <span class="c">// token 交给你的后端，或直接放进业务请求头</span>
+        fetch('/your-api/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ captchaToken: token })
+        });
+      };
+  });
+&lt;/script&gt;</pre>
+
+  <h4>推荐写法：手动 mount，配置更清楚</h4>
+  <pre>&lt;div id="cap"&gt;&lt;/div&gt;
+&lt;script src="<span id="wSrc2">…</span>/captcha-widget.js"&gt;&lt;/script&gt;
+&lt;script&gt;
+  var cap = CaptchaWidget.mount('#cap', {
+    type: 'char',              <span class="c">// char | slider | click</span>
+    level: 'hard',             <span class="c">// easy | hard | hell</span>
+    apiBase: '<span class="s" id="wBase">…</span>',   <span class="c">// 验证码服务地址，默认取脚本所在域名</span>
+    onSuccess: function (token, res) {
+      console.log('通过，令牌有效期', res.expiresIn, '秒');
+      localStorage.setItem('captchaToken', token);
+    },
+    onError: function (err) {
+      console.warn(err.code, err.message);   <span class="c">// 如 ANSWER_MISMATCH / TRAJECTORY_SUSPICIOUS</span>
+    }
+  });
+&lt;/script&gt;</pre>
+
+  <h4>组件选项</h4>
+  <table>
+    <tr><th>字段</th><th>类型</th><th>默认</th><th>说明</th></tr>
+    <tr><td><code>type</code></td><td>string</td><td><code>'char'</code></td><td>题型：字符 / 滑块拼图 / 点选文字</td></tr>
+    <tr><td><code>level</code></td><td>string</td><td><code>'hard'</code></td><td>难度：easy / hard / hell</td></tr>
+    <tr><td><code>apiBase</code></td><td>string</td><td>脚本同源</td><td>验证码服务地址，跨域部署时填你的服务域名</td></tr>
+    <tr><td><code>onSuccess</code></td><td>function</td><td>—</td><td><code>(token, res)</code> 校验通过时触发，<code>res</code> 含 <code>expiresIn</code></td></tr>
+    <tr><td><code>onError</code></td><td>function</td><td>—</td><td><code>(err)</code> 失败时触发，<code>err.code</code> 为错误码、<code>err.status</code> 为 HTTP 状态</td></tr>
+  </table>
+
+  <h4>实例方法</h4>
+  <table>
+    <tr><th>方法</th><th>说明</th></tr>
+    <tr><td><code>reset()</code></td><td>丢弃当前挑战，重新取一道新题</td></tr>
+    <tr><td><code>getToken()</code></td><td>取当前令牌，未通过时为 <code>null</code></td></tr>
+  </table>
+
+  <div class="demo" id="demoWidget">
+    <p class="muted" style="margin-top:0">下面这个就是组件本体（滑块 · hard），拖动即可体验：</p>
+    <div id="capDemo"></div>
+  </div>
+
+  <h4>Vue / React 里怎么用</h4>
+  <div class="tabs">
+    <button class="tab on" data-tab="vue">Vue 3</button>
+    <button class="tab" data-tab="react">React</button>
+    <button class="tab" data-tab="plain">原生页面</button>
+  </div>
+  <div class="pane on" data-pane="vue">
+<pre><span class="c">&lt;!-- index.html 里引一次 --&gt;</span>
+&lt;script src="https://你的域名/captcha-widget.js"&gt;&lt;/script&gt;
+
+<span class="c">&lt;!-- 组件 --&gt;</span>
+&lt;template&gt;&lt;div ref="box"&gt;&lt;/div&gt;&lt;/template&gt;
+
+&lt;script setup&gt;
+import { ref, onMounted, onBeforeUnmount } from 'vue';
+
+const emit = defineEmits(['success']);
+const box = ref(null);
+let cap = null;
+
+onMounted(() =&gt; {
+  cap = CaptchaWidget.mount(box.value, {
+    type: 'slider',
+    level: 'hard',
+    onSuccess: token =&gt; emit('success', token)
+  });
+});
+onBeforeUnmount(() =&gt; { cap = null; box.value.innerHTML = ''; });
+&lt;/script&gt;</pre>
+  </div>
+  <div class="pane" data-pane="react">
+<pre><span class="c">// index.html 里引一次 captcha-widget.js</span>
+import { useEffect, useRef } from 'react';
+
+export default function Captcha({ onSuccess }) {
+  const box = useRef(null);
+  useEffect(() =&gt; {
+    CaptchaWidget.mount(box.current, {
+      type: 'char',
+      level: 'hard',
+      onSuccess
+    });
+    return () =&gt; { box.current &amp;&amp; (box.current.innerHTML = ''); };
+  }, []);
+  return &lt;div ref={box} /&gt;;
+}</pre>
+  </div>
+  <div class="pane" data-pane="plain">
+<pre><span class="c">// 页面无框架时，也可以自己写按钮控制重置</span>
+&lt;div id="cap"&gt;&lt;/div&gt;
+&lt;button id="reload"&gt;换一张&lt;/button&gt;
+
+&lt;script&gt;
+  var cap = CaptchaWidget.mount('#cap', {
+    type: 'click', level: 'easy',
+    onSuccess: function (t) { console.log(t); }
+  });
+  document.getElementById('reload').onclick = function () { cap.reset(); };
+&lt;/script&gt;</pre>
+  </div>
+
+  <h2 id="manual">方式二：手写 JS 接入</h2>
+  <p>不想用组件、或要完全自定义 UI 时，直接调接口即可。以下三段代码覆盖三种题型的完整流程，可直接复制改。</p>
+
+  <h4>通用工具</h4>
+  <pre><span class="k">const</span> API = '<span class="s" id="mBase">…</span>';
+
+<span class="k">async function</span> post(path, body) {
+  <span class="k">const</span> r = <span class="k">await</span> fetch(API + path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  <span class="k">const</span> data = <span class="k">await</span> r.json();
+  <span class="k">if</span> (!r.ok || data.ok === <span class="k">false</span>) <span class="k">throw</span> Object.assign(<span class="k">new</span> Error(data.message), { code: data.error, body: data });
+  <span class="k">return</span> data;
+}</pre>
+
+  <h4>A. 字符题</h4>
+  <pre>&lt;img id="img"&gt; &lt;input id="ipt"&gt; &lt;button id="ok"&gt;提交&lt;/button&gt;
+
+&lt;script&gt;
+<span class="k">let</span> ch;
+
+<span class="k">async function</span> load() {
+  ch = <span class="k">await</span> post('/api/captcha/challenge', { type: 'char', level: 'hard' });
+  document.getElementById('img').src = ch.image;   <span class="c">// PNG data URI，直接当 src 用</span>
+  document.getElementById('ipt').maxLength = ch.length;
+}
+
+document.getElementById('ok').onclick = <span class="k">async</span> () =&gt; {
+  <span class="k">try</span> {
+    <span class="k">const</span> res = <span class="k">await</span> post('/api/captcha/verify', {
+      challengeId: ch.challengeId,
+      answer: document.getElementById('ipt').value.trim()   <span class="c">// 字符串，不区分大小写</span>
+    });
+    console.log('token', res.token);
+  } <span class="k">catch</span> (e) {
+    alert(e.body.remainingAttempts + ' 次机会');
+    load();   <span class="c">// 错满 3 次或已过期都会走到这里</span>
+  }
+};
+load();
+&lt;/script&gt;</pre>
+
+  <h4>B. 滑块拼图（必须带轨迹）</h4>
+  <pre><span class="k">let</span> ch, dragging = <span class="k">false</span>, startX = 0, startLeft = 0, t0 = 0;
+<span class="k">const</span> traj = [];
+<span class="k">const</span> piece = document.getElementById('piece');
+<span class="k">const</span> track = document.getElementById('track');
+
+ch = <span class="k">await</span> post('/api/captcha/challenge', { type: 'slider', level: 'hard' });
+document.getElementById('bg').src = ch.image;
+piece.src = ch.pieceImage;
+piece.style.top = ch.pieceY + 'px';
+
+track.addEventListener('pointerdown', e =&gt; {
+  dragging = <span class="k">true</span>;
+  startX = e.clientX;
+  startLeft = parseInt(piece.style.left) || 0;
+  t0 = performance.now();
+  traj.length = 0;
+  track.setPointerCapture(e.pointerId);
+  <span class="k">const</span> left = parseInt(piece.style.left) || 0;
+  traj.push({ x: left, y: Math.round(e.clientY), t: 0 });
+});
+
+track.addEventListener('pointermove', e =&gt; {
+  <span class="k">if</span> (!dragging) <span class="k">return</span>;
+  <span class="k">const</span> left = Math.max(0, Math.min(ch.maxX, startLeft + e.clientX - startX));
+  piece.style.left = left + 'px';
+  traj.push({ x: Math.round(left), y: Math.round(e.clientY), t: Math.round(performance.now() - t0) });
+});
+
+track.addEventListener('pointerup', e =&gt; {
+  dragging = <span class="k">false</span>;
+  traj.push({
+    x: parseInt(piece.style.left),
+    y: Math.round(e.clientY),
+    t: Math.round(performance.now() - t0)
+  });
+});
+
+<span class="c">// 提交：x 是拼图左边缘横坐标，trajectory 是采样数组</span>
+<span class="k">const</span> res = <span class="k">await</span> post('/api/captcha/verify', {
+  challengeId: ch.challengeId,
+  answer: { x: parseInt(piece.style.left), trajectory: traj }
+});</pre>
+  <div class="note">easy 档不校验轨迹（<code>trajectoryRequired: false</code>），hard / hell 档必须带。采样点建议 ≥4 个，间隔 ≥8ms，纵向位置要跟真实鼠标走——服务端会看耗时、速度方差、停顿和 y 轴抖动。</div>
+
+  <h4>C. 点选文字</h4>
+  <pre>&lt;div id="stage"&gt;&lt;/div&gt;
+
+<span class="k">const</span> selected = [];
+<span class="k">const</span> ch = <span class="k">await</span> post('/api/captcha/challenge', { type: 'click', level: 'hard' });
+
+document.getElementById('tip').textContent =
+  '请点击所有「' + ch.prompt.label + '」，共 ' + ch.prompt.count + ' 个';
+
+<span class="k">const</span> stage = document.getElementById('stage');
+stage.style.width = ch.width + 'px';
+stage.style.height = ch.height + 'px';
+
+ch.items.forEach(it =&gt; {
+  <span class="k">const</span> s = document.createElement('span');
+  s.textContent = it.ch;
+  s.style.cssText =
+    'position:absolute;transform:translate(-50%,-50%) rotate(' + it.rot + 'deg);' +
+    'left:' + it.x + 'px;top:' + it.y + 'px;font-size:' + it.size + 'px;cursor:pointer';
+  s.onclick = () =&gt; {
+    <span class="k">const</span> i = selected.indexOf(it.ch);
+    i &gt;= 0 ? selected.splice(i, 1) : selected.push(it.ch);
+    s.style.color = i &gt;= 0 ? '#e8ecf4' : '#6ee7b7';
+  };
+  stage.appendChild(s);
+});
+
+<span class="c">// 提交汉字数组，顺序无所谓</span>
+<span class="k">const</span> res = <span class="k">await</span> post('/api/captcha/verify', {
+  challengeId: ch.challengeId,
+  answer: selected
+});</pre>
+
+  <h2 id="types">三种题型</h2>
+  <table>
+    <tr><th>题型</th><th>题目下发</th><th>answer 格式</th><th>判题方式</th></tr>
+    <tr>
+      <td><code>char</code> 字符</td>
+      <td><code>image</code>（PNG data URI）、<code>length</code></td>
+      <td>字符串，如 <code>"8WVQ2K"</code></td>
+      <td>忽略大小写全等比较</td>
+    </tr>
+    <tr>
+      <td><code>slider</code> 滑块</td>
+      <td><code>image</code>、<code>pieceImage</code>（PNG）、<code>pieceY</code>、<code>maxX</code>、<code>pieceWidth</code>、<code>trajectoryRequired</code></td>
+      <td><code>{ x, trajectory }</code></td>
+      <td>先复核轨迹，再比对 <code>x</code> 与目标位置的偏差是否在容差内</td>
+    </tr>
+    <tr>
+      <td><code>click</code> 点选</td>
+      <td><code>items[]</code>（含 <code>ch/x/y/rot/size</code>）、<code>prompt</code></td>
+      <td>汉字数组，如 <code>["猫","狗","鸟"]</code></td>
+      <td>排序后集合比较，顺序无关</td>
+    </tr>
+  </table>
+
+  <h4>难度档位实际参数</h4>
+  <table>
+    <tr><th>难度</th><th>字符位数</th><th>滑块容差</th><th>滑块拼图尺寸</th><th>点选题数 / 目标数</th><th>轨迹阈值</th></tr>
+    <tr><td><code>easy</code></td><td>4</td><td>±8px</td><td>50px</td><td>8 / 2</td><td>不校验</td></tr>
+    <tr><td><code>hard</code></td><td>6</td><td>±4px</td><td>42px</td><td>10 / 3</td><td>55 分</td></tr>
+    <tr><td><code>hell</code></td><td>6</td><td>±2px</td><td>36px</td><td>12 / 4</td><td>65 分</td></tr>
+  </table>
+  <p class="muted">字符题随难度叠加正弦扭曲幅度、噪点数量与干扰线；滑块容差越小越难对齐；点选题数越多、目标越多越难找。</p>
+
+  <h2 id="api">接口参考</h2>
+
+  <h3><span class="tag post">POST</span><code>/api/captcha/challenge</code></h3>
+  <p class="muted">申请一道新题。每次调用都会生成新的 <code>challengeId</code>，旧的不会自动作废但会在 2 分钟后过期。</p>
+  <h4>请求体</h4>
+  <table>
+    <tr><th>字段</th><th>类型</th><th>必填</th><th>说明</th></tr>
+    <tr><td><code>type</code></td><td>string</td><td>否</td><td><code>char</code> / <code>slider</code> / <code>click</code>，默认 <code>char</code></td></tr>
+    <tr><td><code>level</code></td><td>string</td><td>否</td><td><code>easy</code> / <code>hard</code> / <code>hell</code>，默认 <code>hard</code>，非法值按 hard 处理</td></tr>
+  </table>
+  <h4>响应（200）</h4>
+  <table>
+    <tr><th>字段</th><th>类型</th><th>说明</th></tr>
+    <tr><td><code>ok</code></td><td>boolean</td><td>固定 <code>true</code></td></tr>
+    <tr><td><code>challengeId</code></td><td>string</td><td>32 位十六进制，校验时回传</td></tr>
+    <tr><td><code>type</code> / <code>level</code></td><td>string</td><td>回显实际生效的题型与难度</td></tr>
+    <tr><td><code>expiresIn</code></td><td>number</td><td>秒，固定 <code>120</code></td></tr>
+    <tr><td><code>maxAttempts</code></td><td>number</td><td>秒，固定 <code>3</code></td></tr>
+    <tr><td colspan="3"><span class="muted">以下按题型附加：</span></td></tr>
+    <tr><td><code>image</code></td><td>string</td><td>char / slider 都有。<code>data:image/png;base64,…</code></td></tr>
+    <tr><td><code>width</code> / <code>height</code></td><td>number</td><td>题目画布尺寸（px）</td></tr>
+    <tr><td><code>length</code></td><td>number</td><td>仅 char，字符个数</td></tr>
+    <tr><td><code>pieceImage</code></td><td>string</td><td>仅 slider，拼图块 PNG（带透明通道）</td></tr>
+    <tr><td><code>pieceY</code></td><td>number</td><td>仅 slider，拼图块顶部纵坐标</td></tr>
+    <tr><td><code>maxX</code></td><td>number</td><td>仅 slider，拼图块左边缘可拖动上限</td></tr>
+    <tr><td><code>pieceWidth</code></td><td>number</td><td>仅 slider，拼图块宽度（含凸包）</td></tr>
+    <tr><td><code>trajectoryRequired</code></td><td>boolean</td><td>仅 slider，hard / hell 为 <code>true</code></td></tr>
+    <tr><td><code>items</code></td><td>array</td><td>仅 click，每项 <code>{ch,x,y,rot,size}</code></td></tr>
+    <tr><td><code>prompt</code></td><td>object</td><td>仅 click，<code>{label:'动物',count:3}</code></td></tr>
+  </table>
+  <pre><span class="c">// 示例：滑块题</span>
+{
+  "ok": true,
+  "challengeId": "a3f9c1e2b74d8056a3f9c1e2b74d8056",
+  "type": "slider",
+  "level": "hard",
+  "expiresIn": 120,
+  "maxAttempts": 3,
+  "image": "data:image/png;base64,iVBORw0KG…",
+  "pieceImage": "data:image/png;base64,iVBORw0KG…",
+  "width": 320,
+  "height": 180,
+  "pieceY": 58,
+  "maxX": 274,
+  "pieceWidth": 51,
+  "format": "png",
+  "trajectoryRequired": true
+}</pre>
+  <div class="note">响应里没有 <code>targetX</code>、没有字符答案、没有目标汉字。题目图是服务端逐像素渲染的 PNG 位图，不存在能被 XML/文本解析提取的答案。</div>
+
+  <h3><span class="tag post">POST</span><code>/api/captcha/verify</code></h3>
+  <p class="muted">提交答案。成功即消耗该挑战并签发令牌；失败会扣次数。</p>
+  <h4>请求体</h4>
+  <table>
+    <tr><th>字段</th><th>类型</th><th>必填</th><th>说明</th></tr>
+    <tr><td><code>challengeId</code></td><td>string</td><td>是</td><td>上一步返回的 ID</td></tr>
+    <tr><td><code>answer</code></td><td>string / object / array</td><td>是</td><td>见「三种题型」一节的格式</td></tr>
+  </table>
+  <h4>响应（200）</h4>
+  <table>
+    <tr><th>字段</th><th>类型</th><th>说明</th></tr>
+    <tr><td><code>ok</code></td><td>boolean</td><td><code>true</code></td></tr>
+    <tr><td><code>token</code></td><td>string</td><td>48 位十六进制访问令牌</td></tr>
+    <tr><td><code>tokenType</code></td><td>string</td><td>固定 <code>Bearer</code></td></tr>
+    <tr><td><code>expiresIn</code></td><td>number</td><td>秒，固定 <code>600</code></td></tr>
+  </table>
+  <pre>{ "ok": true, "token": "9c1f…", "tokenType": "Bearer", "expiresIn": 600 }</pre>
+
+  <h3><span class="tag get">GET</span><code>/api/token/introspect</code></h3>
+  <p class="muted">检查令牌是否仍有效，用于服务端每次请求前的轻量校验。</p>
+  <pre>GET /api/token/introspect
+Authorization: Bearer &lt;token&gt;
+
+<span class="c">// 有效</span>
+{ "ok": true, "active": true, "expiresIn": 542, "issuedAt": "2026-12-21T08:31:02.114Z" }
+
+<span class="c">// 无效（过期或已注销）</span>
+{ "ok": true, "active": false }</pre>
+
+  <h3><span class="tag post">POST</span><code>/api/token/revoke</code></h3>
+  <p class="muted">主动让令牌失效。用户退出登录、令牌疑似泄露时调用，立即生效，不用等自然过期。</p>
+  <pre>POST /api/token/revoke
+Authorization: Bearer &lt;token&gt;
+
+{ "ok": true, "revoked": true }   <span class="c">// revoked=false 表示该令牌本就不存在</span></pre>
+
+  <h3><span class="tag get">GET</span><code>/api/protected/data</code></h3>
+  <p class="muted">示例受保护接口，用来验证令牌链路是否打通。接你自己的业务时，把这段鉴权逻辑搬过去即可。</p>
+  <pre>curl -H "Authorization: Bearer &lt;token&gt;" <span id="curlBase">…</span>/api/protected/data
+
+{
+  "ok": true,
+  "data": {
+    "message": "你已通过人机校验，这是受保护的网站数据。",
+    "serverTime": "2026-12-21T08:33:10.002Z",
+    "scopes": ["read:demo-data"]
+  }
+}</pre>
+
+  <h3><span class="tag get">GET</span><code>/api/health</code></h3>
+  <p class="muted">健康检查，返回 <code>{ ok: true, time }</code>。不计入限流统计之外的特殊逻辑，可放心用于探活。</p>
+
+  <h4>服务端鉴权片段（Node / Express 风格）</h4>
+  <pre><span class="c">// 把「是否通过人机校验」变成签发会话的前置条件</span>
+app.post('/api/login', <span class="k">async</span> (req, res) =&gt; {
+  <span class="k">const</span> t = (req.headers.authorization || '').replace('Bearer ', '');
+  <span class="k">const</span> r = <span class="k">await</span> fetch(API + '/api/token/introspect', {
+    headers: { Authorization: 'Bearer ' + t }
+  }).then(x =&gt; x.json());
+
+  <span class="k">if</span> (!r.active) <span class="k">return</span> res.status(403).json({ error: 'CAPTCHA_REQUIRED' });
+
+  <span class="c">// 通过后才继续：验证账号密码、签发你自己的 session cookie</span>
+  <span class="c">// 建议顺手 revoke 这个验证码令牌，避免被重复使用</span>
+  <span class="k">await</span> fetch(API + '/api/token/revoke', {
+    method: 'POST', headers: { Authorization: 'Bearer ' + t }
+  });
+  res.json({ ok: <span class="k">true</span> });
+});</pre>
+
+  <h2 id="errors">错误码</h2>
+  <p>所有失败响应形如 <code>{ ok:false, error, message }</code>，部分带附加字段。</p>
+  <table>
+    <tr><th>HTTP</th><th>error</th><th>含义</th><th>附加字段</th><th>建议处理</th></tr>
+    <tr><td>400</td><td><code>ANSWER_MISMATCH</code></td><td>答案不正确</td><td><code>remainingAttempts</code></td><td>提示剩余次数；为 0 时重新取题</td></tr>
+    <tr><td>400</td><td><code>TRAJECTORY_REQUIRED</code></td><td>滑块没带轨迹</td><td>—</td><td>检查是否漏传 <code>answer.trajectory</code></td></tr>
+    <tr><td>400</td><td><code>TRAJECTORY_SUSPICIOUS</code></td><td>轨迹像脚本（匀速、瞬移、无停顿等）</td><td><code>trajectoryScore</code>、<code>remainingAttempts</code></td><td>提示用户手动拖动，并重新取题</td></tr>
+    <tr><td>400</td><td><code>UNKNOWN_TYPE</code></td><td><code>type</code> 不在 char/slider/click 内</td><td>—</td><td>检查参数拼写</td></tr>
+    <tr><td>400</td><td><code>INVALID_JSON</code></td><td>请求体不是合法 JSON 或超过 32KB</td><td>—</td><td>检查 <code>Content-Type</code> 与序列化</td></tr>
+    <tr><td>401</td><td><code>UNAUTHORIZED</code></td><td>令牌缺失、过期或伪造</td><td>—</td><td>重新走一遍验证码</td></tr>
+    <tr><td>410</td><td><code>CHALLENGE_GONE</code></td><td>挑战不存在或已使用</td><td>—</td><td>重新取题，不要复用 ID</td></tr>
+    <tr><td>410</td><td><code>CHALLENGE_EXPIRED</code></td><td>超过 2 分钟</td><td>—</td><td>重新取题</td></tr>
+    <tr><td>429</td><td><code>CHALLENGE_LOCKED</code></td><td>单题已错满 3 次</td><td>—</td><td>重新取题</td></tr>
+    <tr><td>429</td><td><code>RATE_LIMITED</code></td><td>单 IP 超过 60 次/分钟（滑动窗口）</td><td>—</td><td>退避重试，别做高频轮询</td></tr>
+    <tr><td>404</td><td><code>NOT_FOUND</code></td><td>接口路径不存在</td><td>—</td><td>核对路径</td></tr>
+    <tr><td>500</td><td><code>INTERNAL_ERROR</code></td><td>服务端异常</td><td>—</td><td>记录并重试</td></tr>
+  </table>
+
+  <h2 id="policy">时限与限流</h2>
+  <table>
+    <tr><th>项目</th><th>值</th><th>说明</th></tr>
+    <tr><td>挑战有效期</td><td>120 秒</td><td>超时返回 <code>CHALLENGE_EXPIRED</code></td></tr>
+    <tr><td>挑战可用次数</td><td>一次性</td><td>校验通过立即作废</td></tr>
+    <tr><td>单题容错</td><td>3 次</td><td>轨迹异常也计入，错满锁定</td></tr>
+    <tr><td>令牌有效期</td><td>600 秒</td><td>可提前 revoke</td></tr>
+    <tr><td>单 IP 限流</td><td>60 次 / 60 秒</td><td>滑动窗口，覆盖所有 <code>/api/*</code></td></tr>
+    <tr><td>请求体上限</td><td>32 KB</td><td>超限返回 <code>INVALID_JSON</code></td></tr>
+    <tr><td>过期清理</td><td>每 30 秒</td><td>后台扫描，移除过期挑战与令牌</td></tr>
+  </table>
+
+  <h2 id="playground">在线调试</h2>
+  <div class="card">
+    <div class="row">
+      <select id="pType">
+        <option value="char">char · 字符</option>
+        <option value="slider">slider · 滑块拼图</option>
+        <option value="click">click · 点选文字</option>
+      </select>
+      <select id="pLevel">
+        <option value="easy">easy</option>
+        <option value="hard" selected>hard</option>
+        <option value="hell">hell</option>
+      </select>
+      <button class="btn primary" id="btnNew">1. 获取挑战</button>
+      <span class="status" id="pChallengeInfo"></span>
+    </div>
+
+    <div id="pStageWrap"></div>
+
+    <div class="row">
+      <button class="btn" id="btnVerify" disabled>2. 提交校验</button>
+      <span class="status" id="pVerifyStatus">先获取挑战</span>
+    </div>
+
+    <div id="pTokenWrap" style="display:none">
+      <div class="token" id="pToken"></div>
+      <div class="row">
+        <button class="btn" id="btnCall">3. 调用受保护接口</button>
+        <button class="btn" id="btnCopy">复制 token</button>
+        <button class="btn" id="btnIntrospect">检查 token</button>
+        <button class="btn" id="btnRevoke">注销 token</button>
+      </div>
+    </div>
+
+    <pre id="pLog" style="margin:12px 0 0;min-height:52px">// 接口返回会打印在这里</pre>
+  </div>
+
+  <h2 id="limits">边界与限制</h2>
+  <ul>
+    <li><strong>状态存在进程内存。</strong>挑战、令牌、限流计数都是内存 Map：单实例可用，重启即清空；多实例或 serverless 需要换成 Redis 等共享存储。</li>
+    <li><strong>令牌不代表用户身份。</strong>它只证明「刚才有人过了人机校验」。正式业务应把它当成一次性通行证：校验后立刻 <code>revoke</code>，再签发你自己的会话。</li>
+    <li><strong>题目图是位图。</strong>字符由点阵字形经旋转、正弦扭曲后光栅化，滑块场景由多边形扫描线填充生成，响应里没有可提取答案的文本标记。</li>
+    <li><strong>轨迹只能提高门槛。</strong>服务端能识别匀速、瞬移、无纵向抖动等机械特征，但真人用自动化工具也能伪造，建议与限流、业务风控一起用。</li>
+    <li><strong>点选题下发的是渲染坐标。</strong>目标汉字本身不下发，但 <code>items</code> 里含所有候选字——这是点选题的固有形态，靠「找对类别」而不是「猜不到字」来区分人机。</li>
+    <li><strong>跨域已开放。</strong>任何来源都能调接口。生产环境建议在网关层限制 <code>Origin</code> 白名单。</li>
+  </ul>
+
+</div>
+<script src="./captcha-widget.js"></script>
+<script src="./docs.js"></script>
+</body>
+</html>
