@@ -1,5 +1,7 @@
 # 验证码服务
 
+[![test](https://github.com/qingyun-furry/captcha-api/actions/workflows/test.yml/badge.svg)](https://github.com/qingyun-furry/captcha-api/actions/workflows/test.yml)
+
 零依赖的 Node.js 验证码服务，自带演示页、前端组件和 API 文档。服务端出题、服务端判题，答案不会下发到前端。
 
 支持三种题型：
